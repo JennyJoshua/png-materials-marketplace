@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production_migration:
-        description: "Confirm that the pending Phase 2 migration may be applied to the production database"
+        description: "I have verified the production backup/recovery position and approve applying pending Prisma migrations to the PNG Materials Marketplace Supabase project"
         required: true
         type: boolean
         default: false
@@ -32,6 +32,37 @@ jobs:
           test -n "$DATABASE_URL" || { echo "::error::GitHub secret DATABASE_URL is missing"; exit 1; }
           test -n "$DIRECT_URL" || { echo "::error::GitHub secret DIRECT_URL is missing"; exit 1; }
 
+      # Prisma uses DIRECT_URL for migrations. Verify both configured URLs point
+      # to this exact Supabase project before any database command is run.
+      - name: Verify production Supabase project target
+        shell: bash
+        env:
+          EXPECTED_SUPABASE_PROJECT_REF: upsnqffflxpsvqexascf
+        run: |
+          node <<'NODE'
+          const expected = process.env.EXPECTED_SUPABASE_PROJECT_REF;
+          const direct = new URL(process.env.DIRECT_URL);
+          const runtime = new URL(process.env.DATABASE_URL);
+          const directUser = decodeURIComponent(direct.username);
+          const runtimeUser = decodeURIComponent(runtime.username);
+          const directMatches =
+            direct.hostname === `db.${expected}.supabase.co` ||
+            directUser.includes(expected);
+          const runtimeMatches =
+            runtime.hostname.includes(expected) ||
+            runtimeUser.includes(expected);
+
+          if (!directMatches) {
+            console.error("DIRECT_URL does not identify the approved Supabase project.");
+            process.exit(1);
+          }
+          if (!runtimeMatches) {
+            console.error("DATABASE_URL does not identify the approved Supabase project.");
+            process.exit(1);
+          }
+          console.log("Both database URLs identify the approved Supabase project.");
+          NODE
+
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -46,6 +77,7 @@ jobs:
 
       # Do not run migrate status before deployment: Prisma exits non-zero when
       # committed migrations are pending, which would block migrate deploy.
+      # The project-specific target guard above runs before this database action.
       - name: Apply pending Prisma migrations
         run: npx prisma migrate deploy
 
