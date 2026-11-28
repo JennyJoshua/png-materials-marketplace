@@ -1,0 +1,112 @@
+name: Encrypted Supabase Production Backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_backup:
+        description: "Confirm that you want to create an encrypted backup of the production Supabase database"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export, encrypt and verify production database backup
+    if: ${{ inputs.confirm_backup == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      EXPECTED_SUPABASE_PROJECT_REF: upsnqffflxpsvqexascf
+    steps:
+      - name: Validate required secrets and production target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DIRECT_URL" || { echo "::error::GitHub secret DIRECT_URL is missing"; exit 1; }
+          test -n "$BACKUP_PASSPHRASE" || { echo "::error::GitHub secret BACKUP_PASSPHRASE is missing"; exit 1; }
+          if [ "${#BACKUP_PASSPHRASE}" -lt 32 ]; then
+            echo "::error::BACKUP_PASSPHRASE must contain at least 32 characters."
+            exit 1
+          fi
+          node <<'NODE'
+          const expected = process.env.EXPECTED_SUPABASE_PROJECT_REF;
+          const direct = new URL(process.env.DIRECT_URL);
+          const user = decodeURIComponent(direct.username);
+          const matches =
+            direct.hostname === `db.${expected}.supabase.co` ||
+            user.includes(expected);
+          if (!matches) {
+            console.error("DIRECT_URL does not identify the approved Supabase project.");
+            process.exit(1);
+          }
+          console.log("Backup target matches the approved Supabase project.");
+          NODE
+
+      - name: Create encrypted custom-format PostgreSQL dump
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          # Dump is streamed directly into GPG; plaintext is never written to
+          # the workspace or uploaded as an artifact.
+          docker run --rm -e DIRECT_URL postgres:17-alpine \
+            sh -c 'pg_dump --format=custom --no-owner --no-acl "$DIRECT_URL"' \
+            | gpg --batch --yes --pinentry-mode loopback \
+                --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+                --output backup/png-materials-marketplace.dump.gpg \
+                3<<< "$BACKUP_PASSPHRASE"
+          test -s backup/png-materials-marketplace.dump.gpg
+
+      - name: Verify encrypted backup can be decrypted and parsed
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f backup/restore-check.dump' EXIT
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 3 --decrypt \
+            backup/png-materials-marketplace.dump.gpg \
+            > backup/restore-check.dump \
+            3<<< "$BACKUP_PASSPHRASE"
+          test -s backup/restore-check.dump
+          docker run --rm -i postgres:17-alpine \
+            pg_restore --list < backup/restore-check.dump > backup/restore-list.txt
+          test -s backup/restore-list.txt
+          rm -f backup/restore-check.dump
+          echo "Encrypted dump decrypted successfully and pg_restore parsed its archive directory."
+
+      - name: Create integrity checksum and backup manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd backup
+          sha256sum png-materials-marketplace.dump.gpg > SHA256SUMS
+          {
+            echo "Project ref: upsnqffflxpsvqexascf"
+            echo "Backup format: PostgreSQL custom archive, encrypted with GPG AES-256"
+            echo "Created UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "Workflow run: $GITHUB_RUN_ID"
+            echo "Verification: GPG decryption and pg_restore archive-list validation passed"
+            echo "Note: This validates archive integrity/parseability, not a full restore into a separate database."
+          } > BACKUP-MANIFEST.txt
+          cat SHA256SUMS
+          cat BACKUP-MANIFEST.txt
+
+      - name: Upload encrypted backup only
+        uses: actions/upload-artifact@v4
+        with:
+          name: png-materials-marketplace-encrypted-db-backup-${{ github.run_id }}
+          path: |
+            backup/png-materials-marketplace.dump.gpg
+            backup/SHA256SUMS
+            backup/BACKUP-MANIFEST.txt
+          if-no-files-found: error
+          retention-days: 7
