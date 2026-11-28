@@ -73,11 +73,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
-            --symmetric --cipher-algo AES256 \
-            --output production-database-backup.tar.gz.gpg \
-            production-database-backup.tar.gz
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | \
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 \
+              --output production-database-backup.tar.gz.gpg \
+              production-database-backup.tar.gz
           test -s production-database-backup.tar.gz.gpg
           rm -f production-database-backup.tar.gz
           rm -rf backup/
