@@ -1,0 +1,91 @@
+name: Encrypted Production Database Backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_backup:
+        description: "I authorize a read-only logical backup of the production Supabase database"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export and encrypt production database
+    if: ${{ inputs.confirm_backup == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+    steps:
+      - name: Check required secrets
+        shell: bash
+        run: |
+          test -n "$DIRECT_URL" || { echo "::error::GitHub secret DIRECT_URL is missing"; exit 1; }
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE" || { echo "::error::GitHub secret BACKUP_ENCRYPTION_PASSPHRASE is missing"; exit 1; }
+
+      - name: Verify production database target
+        shell: bash
+        env:
+          EXPECTED_SUPABASE_PROJECT_REF: upsnqffflxpsvqexascf
+        run: |
+          node <<'NODE'
+          const expected = process.env.EXPECTED_SUPABASE_PROJECT_REF;
+          const direct = new URL(process.env.DIRECT_URL);
+          const username = decodeURIComponent(direct.username);
+          const matches =
+            direct.hostname === `db.${expected}.supabase.co` ||
+            username.includes(expected);
+          if (!matches) {
+            console.error("DIRECT_URL does not identify the approved Supabase project.");
+            process.exit(1);
+          }
+          console.log("Backup target verified.");
+          NODE
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+
+      - name: Export public schema, data, and custom roles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          supabase db dump --remote="$DIRECT_URL" --schema public --file backup/public-schema.sql
+          supabase db dump --remote="$DIRECT_URL" --schema public --data-only --file backup/public-data.sql
+          supabase db dump --remote="$DIRECT_URL" --role-only --file backup/custom-roles.sql
+          test -s backup/public-schema.sql
+          test -s backup/public-data.sql
+          test -s backup/custom-roles.sql
+          tar -czf production-database-backup.tar.gz backup/
+
+      - name: Encrypt backup before artifact upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 \
+            --output production-database-backup.tar.gz.gpg \
+            production-database-backup.tar.gz
+          test -s production-database-backup.tar.gz.gpg
+          rm -f production-database-backup.tar.gz
+          rm -rf backup/
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: png-materials-marketplace-production-backup
+          path: production-database-backup.tar.gz.gpg
+          if-no-files-found: error
+          retention-days: 7
