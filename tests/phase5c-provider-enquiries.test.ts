@@ -77,6 +77,7 @@ describe("Phase 5C provider enquiry APIs", () => {
 
   it("rejects invalid pagination and status filters", async () => {
     expect((await listEnquiries(req("https://app.test/api/providers/enquiries?page=0"))).status).toBe(400);
+    expect((await listEnquiries(req("https://app.test/api/providers/enquiries?page=501"))).status).toBe(400);
     expect((await listEnquiries(req("https://app.test/api/providers/enquiries?status=MADE_UP"))).status).toBe(400);
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
