@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { publicListingWhere } from "@/lib/products/queries";
-import { jsonError, jsonOk, sameOriginError } from "@/lib/security/http";
+import { getClientIp, jsonError, jsonOk, sameOriginError } from "@/lib/security/http";
 import { logServerError } from "@/lib/security/log";
 import { publicEnquiryLimiter } from "@/lib/security/rate-limit";
 import { writeAuditLogOrThrow } from "@/lib/security/audit";
@@ -49,7 +49,7 @@ async function readLimitedJson(request: Request): Promise<unknown | null> {
 
 /** Render is fronted by Cloudflare; do not trust the client-controlled leftmost X-Forwarded-For value. */
 function rateLimitKey(request: Request): string {
-  const candidate = request.headers.get("cf-connecting-ip")?.trim() ?? "";
+  const candidate = getClientIp(request);
   return isIP(candidate) ? candidate : "unknown";
 }
 
