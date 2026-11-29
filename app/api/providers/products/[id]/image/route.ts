@@ -82,3 +82,44 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   return jsonOk({ imageUrl: data.publicUrl });
 }
+
+
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  const originError = sameOriginError(request);
+  if (originError) return originError;
+
+  const { user, response } = await requireApiAccess(["SUPPLIER"]);
+  if (response) return response;
+  const provider = await getOwnedActiveProvider(user);
+  if (!provider || provider.providerType === "SERVICES") {
+    return jsonError(403, "PRODUCT_PROVIDER_REQUIRED", "An active product provider profile is required.");
+  }
+
+  const { id } = await context.params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return jsonError(404, "LISTING_NOT_FOUND", "Product listing not found.");
+
+  const listing = await prisma.productListing.findFirst({
+    where: { id, providerProfileId: provider.id, listingStatus: { in: ["DRAFT", "ACTIVE"] } },
+    select: { id: true, imagePath: true },
+  });
+  if (!listing) return jsonError(404, "LISTING_NOT_FOUND", "Editable product listing not found.");
+
+  await prisma.$transaction(async (tx) => {
+    await tx.productListing.update({ where: { id: listing.id }, data: { imageUrl: null, imagePath: null } });
+    await writeAuditLogOrThrow(tx, {
+      userId: user.id,
+      action: "PRODUCT_IMAGE_REMOVED",
+      resourceType: "product_listing",
+      resourceId: listing.id,
+      metadata: {},
+      request,
+    });
+  });
+
+  if (listing.imagePath && listing.imagePath.startsWith(user.id + "/")) {
+    const supabase = await createSupabaseServerClient();
+    await supabase.storage.from("product-images").remove([listing.imagePath]);
+  }
+
+  return jsonOk({ removed: true });
+}
