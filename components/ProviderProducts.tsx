@@ -163,6 +163,21 @@ export function ProviderProducts() {
     }
   }
 
+  async function removeImage(id: string) {
+    if (!window.confirm("Remove this product image?")) return;
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/providers/products/" + id + "/image", { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error?.message || "Image removal failed.");
+      setMessage("Product image removed.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to remove product image.");
+    }
+  }
+
   async function runAction(id: string, action: "publish" | "unpublish" | "archive") {
     if (action === "archive" && !window.confirm("Archive this listing?")) return;
 
@@ -326,6 +341,11 @@ export function ProviderProducts() {
                   event.currentTarget.value = "";
                 }} />
               </label>
+              {listing.imageUrl ? (
+                <button className="text-button danger-text" type="button" onClick={() => void removeImage(listing.id)}>
+                  Remove image
+                </button>
+              ) : null}
               <h3>{listing.name}</h3>
               <p>{listing.price} PGK / {listing.unit}</p>
               <p className="muted">Stock: {stockStatusLabels[listing.stockStatus] || listing.stockStatus}</p>
