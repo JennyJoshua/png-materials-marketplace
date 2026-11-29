@@ -28,6 +28,7 @@ export default async function ProductDetailsPage({
     select: {
       name: true,
       brand: true,
+      imageUrl: true,
       specification: true,
       description: true,
       unit: true,
@@ -79,6 +80,7 @@ export default async function ProductDetailsPage({
         <section>
           <p className="eyebrow">{product.category.name}</p>
           <h1>{product.name}</h1>
+          {product.imageUrl ? <img className="product-detail-image" src={product.imageUrl} alt={product.name} /> : null}
           {product.brand ? <p>{product.brand}</p> : null}
 
           <p className="detail-price">
