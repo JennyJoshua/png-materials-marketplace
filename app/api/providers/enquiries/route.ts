@@ -7,6 +7,7 @@ import { EnquiryStatus } from "@prisma/client";
 
 const PAGE_SIZE_DEFAULT = 20;
 const PAGE_SIZE_MAX = 50;
+const PAGE_MAX = 500;
 const statuses = new Set<string>(Object.values(EnquiryStatus));
 
 function positiveInteger(value: string | null, fallback: number, maximum: number) {
@@ -25,10 +26,10 @@ export async function GET(request: Request) {
   if (!provider) return jsonError(403, "ACTIVE_PROVIDER_REQUIRED", "An active provider profile is required.");
 
   const url = new URL(request.url);
-  const page = positiveInteger(url.searchParams.get("page"), 1, 1000000);
+  const page = positiveInteger(url.searchParams.get("page"), 1, PAGE_MAX);
   const pageSize = positiveInteger(url.searchParams.get("pageSize"), PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX);
   if (page === null || pageSize === null) {
-    return jsonError(400, "INVALID_PAGINATION", `Page must be between 1 and 1000000 and pageSize between 1 and ${PAGE_SIZE_MAX}.`);
+    return jsonError(400, "INVALID_PAGINATION", `Page must be between 1 and ${PAGE_MAX} and pageSize between 1 and ${PAGE_SIZE_MAX}.`);
   }
 
   const status = url.searchParams.get("status");
