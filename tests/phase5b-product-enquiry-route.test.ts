@@ -90,6 +90,22 @@ describe("POST /api/enquiries", () => {
     expect(mocks.audit).toHaveBeenCalledOnce();
   });
 
+  it("uses the shared trusted client-IP fallback when Cloudflare's header is absent", async () => {
+    const req = new Request("https://market.example/api/enquiries", {
+      method: "POST",
+      headers: {
+        host: "market.example",
+        origin: "https://market.example",
+        "content-type": "application/json",
+        "x-real-ip": "198.51.100.42",
+      },
+      body: JSON.stringify(payload),
+    });
+    const response = await POST(req);
+    expect(response.status).toBe(201);
+    expect(mocks.rateCheck).toHaveBeenCalledWith("198.51.100.42");
+  });
+
   it("rejects caller-supplied provider identity", async () => {
     const response = await POST(request({ ...payload, providerProfileId: "attacker" }));
     expect(response.status).toBe(400);
