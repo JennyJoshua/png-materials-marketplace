@@ -13,6 +13,7 @@ type Listing = {
   price: string;
   stockStatus: string;
   listingStatus: string;
+  imageUrl: string | null;
   category: { id: string; name: string };
 };
 
@@ -142,6 +143,23 @@ export function ProviderProducts() {
       setError(cause instanceof Error ? cause.message : "Unable to save listing.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function uploadImage(id: string, file?: File) {
+    if (!file) return;
+    setError("");
+    setMessage("");
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const response = await fetch("/api/providers/products/" + id + "/image", { method: "POST", body });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error?.message || "Image upload failed.");
+      setMessage("Product image uploaded.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to upload product image.");
     }
   }
 
@@ -300,6 +318,14 @@ export function ProviderProducts() {
           <article className="panel listing-row" key={listing.id}>
             <div>
               <p className="eyebrow">{listing.category.name}</p>
+              {listing.imageUrl ? <img className="provider-product-image" src={listing.imageUrl} alt={listing.name} /> : <p className="muted">No product image yet</p>}
+              <label className="product-image-upload">
+                {listing.imageUrl ? "Replace image" : "Add product image"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                  void uploadImage(listing.id, event.target.files?.[0]);
+                  event.currentTarget.value = "";
+                }} />
+              </label>
               <h3>{listing.name}</h3>
               <p>{listing.price} PGK / {listing.unit}</p>
               <p className="muted">Stock: {stockStatusLabels[listing.stockStatus] || listing.stockStatus}</p>
