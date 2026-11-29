@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Category = { id: string; name: string };
 type Listing = {
@@ -75,6 +75,8 @@ export function ProviderProducts() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -108,6 +110,8 @@ export function ProviderProducts() {
 
   function editListing(listing: Listing) {
     setEditingId(listing.id);
+    setSelectedImage(null);
+    if (imageInputRef.current) imageInputRef.current.value = "";
     setForm({
       categoryId: listing.category.id,
       name: listing.name,
@@ -128,16 +132,29 @@ export function ProviderProducts() {
     setError("");
     setMessage("");
     try {
-      await requestJson(
+      const savedData = await requestJson(
         editingId ? "/api/providers/products/" + editingId : "/api/providers/products",
         {
           method: editingId ? "PATCH" : "POST",
           body: JSON.stringify(form),
         },
       );
-      setMessage(editingId ? "Listing updated." : "Draft created.");
+      const listingId = editingId || savedData.listing?.id;
+      let imageUploaded = true;
+      if (selectedImage && listingId) {
+        imageUploaded = await uploadImage(listingId, selectedImage, false);
+      }
       setEditingId("");
+      setSelectedImage(null);
+      if (imageInputRef.current) imageInputRef.current.value = "";
       setForm({ ...emptyForm, categoryId: categories[0]?.id || "" });
+      setMessage(
+        selectedImage && !imageUploaded
+          ? "Draft saved, but the image could not be uploaded. You can retry from Your listings."
+          : editingId
+            ? "Listing updated."
+            : "Draft created" + (selectedImage ? " with product image." : "."),
+      );
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save listing.");
@@ -146,8 +163,8 @@ export function ProviderProducts() {
     }
   }
 
-  async function uploadImage(id: string, file?: File) {
-    if (!file) return;
+  async function uploadImage(id: string, file?: File, refresh = true): Promise<boolean> {
+    if (!file) return true;
     setError("");
     setMessage("");
     const body = new FormData();
@@ -156,10 +173,14 @@ export function ProviderProducts() {
       const response = await fetch("/api/providers/products/" + id + "/image", { method: "POST", body });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error?.message || "Image upload failed.");
-      setMessage("Product image uploaded.");
-      await load();
+      if (refresh) {
+        setMessage("Product image uploaded.");
+        await load();
+      }
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to upload product image.");
+      return false;
     }
   }
 
@@ -298,6 +319,37 @@ export function ProviderProducts() {
             />
           </label>
 
+          <label className="full-field">
+            Product image (optional)
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => {
+                const file = event.target.files?.[0] || null;
+                if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                  setError("Choose a JPG, PNG or WebP image.");
+                  event.target.value = "";
+                  setSelectedImage(null);
+                  return;
+                }
+                if (file && file.size > 5 * 1024 * 1024) {
+                  setError("Product images must be no larger than 5 MB.");
+                  event.target.value = "";
+                  setSelectedImage(null);
+                  return;
+                }
+                setError("");
+                setSelectedImage(file);
+              }}
+            />
+            <span className="hint">
+              Choose a JPG, PNG or WebP image up to 5 MB. It will upload automatically after you save the listing.
+              {editingId ? " Selecting a new image will replace the current image." : ""}
+            </span>
+            {selectedImage ? <span className="hint">Selected: {selectedImage.name}</span> : null}
+          </label>
+
           <div className="filter-actions full-field">
             <button className="btn" disabled={!categories.length || saving}>
               {saving ? "Saving…" : editingId ? "Save changes" : "Save as draft"}
@@ -308,7 +360,9 @@ export function ProviderProducts() {
                 type="button"
                 onClick={() => {
                   setEditingId("");
-                  setForm(emptyForm);
+                  setSelectedImage(null);
+                  if (imageInputRef.current) imageInputRef.current.value = "";
+                  setForm({ ...emptyForm, categoryId: categories[0]?.id || "" });
                 }}
               >
                 Cancel
