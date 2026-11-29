@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 
 export const publicProductCardSelect = {
-  id: true, name: true, brand: true, unit: true, price: true,
+  id: true, name: true, brand: true, imageUrl: true, unit: true, price: true,
   stockStatus: true, priceUpdatedAt: true, stockUpdatedAt: true, updatedAt: true,
   category: { select: { id: true, name: true } },
   providerProfile: { select: {

@@ -8,6 +8,7 @@ type Product = {
   id: string;
   name: string;
   brand: string | null;
+  imageUrl: string | null;
   unit: string;
   price: string;
   stockStatus: string;
@@ -219,7 +220,7 @@ export function ProductBrowser() {
         {products.map((product) => (
           <article className="product-card" key={product.id}>
             <div className="product-placeholder">
-              <span>{product.category.name}</span>
+              {product.imageUrl ? <img className="product-card-image" src={product.imageUrl} alt={product.name} loading="lazy" /> : <span>{product.category.name}</span>}
             </div>
             <div className="product-card-body">
               <p className="eyebrow">{product.category.name}</p>
