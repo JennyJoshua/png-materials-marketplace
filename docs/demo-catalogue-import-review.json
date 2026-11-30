@@ -8,15 +8,18 @@
     "providerProfileIdRequired": true,
     "categoryIdsMustBeResolvedAtImport": true,
     "pricesAreIllustrative": true,
-    "image14MustBeReplacedBeforePublicDisplay": true,
-    "allListingsMustRemainDraft": true
+    "image14MustBeReplacedBeforePublicDisplay": false,
+    "allListingsMustRemainDraft": true,
+    "image14ReplacementAccepted": true
   },
   "notes": [
     "No providerProfileId or categoryId values are supplied; these must be resolved deliberately before any import.",
     "The dataset uses canonical ProductCategory names already defined by prisma/categories.ts.",
-    "Image URLs are relative Next.js public asset paths and only become available after the assets are placed in public/demo-products/.",
     "Do not run this file as a seed or import it into production.",
-    "The user supplied and accepted the replacement construction adhesive image; it replaces the earlier mismatched image."
+    "The user supplied and accepted the replacement construction adhesive image; it replaces the earlier mismatched image.",
+    "All 30 image files are stored under public/demo-products/ and referenced by relative Next.js public asset paths.",
+    "The owner supplied and accepted public/demo-products/14-construction-adhesive.jpg for DEMO-014 demonstration use. This acceptance does not verify a brand, formulation, supplier or real product.",
+    "This JSON is a frontend demonstration data source and review record only. It is not a Prisma seed, import payload or source for live marketplace product queries."
   ],
   "products": [
     {
