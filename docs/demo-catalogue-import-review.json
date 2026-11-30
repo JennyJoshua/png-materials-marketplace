@@ -15,7 +15,8 @@
     "No providerProfileId or categoryId values are supplied; these must be resolved deliberately before any import.",
     "The dataset uses canonical ProductCategory names already defined by prisma/categories.ts.",
     "Image URLs are relative Next.js public asset paths and only become available after the assets are placed in public/demo-products/.",
-    "Do not run this file as a seed or import it into production."
+    "Do not run this file as a seed or import it into production.",
+    "The user supplied and accepted the replacement construction adhesive image; it replaces the earlier mismatched image."
   ],
   "products": [
     {
@@ -281,7 +282,7 @@
       "imagePath": null,
       "providerProfileId": null,
       "categoryId": null,
-      "imageReview": "REPLACE_BEFORE_DISPLAY",
+      "imageReview": "USER_ACCEPTED_REPLACEMENT",
       "priceBasis": "ILLUSTRATIVE_NOT_QUOTED"
     },
     {
