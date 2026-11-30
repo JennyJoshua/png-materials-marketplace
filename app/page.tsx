@@ -14,6 +14,7 @@ export default function HomePage() {
         <div className="hero-actions">
           <Link href="/products" className="btn">Browse goods</Link>
           <Link href="/register" className="btn secondary">Register as a provider</Link>
+          <Link href="/demo-catalogue" className="btn secondary">View demo catalogue</Link>
         </div>
         <p className="hero-note">Free public browsing · No buyer account required · Confirm details directly with providers</p>
       </section>
