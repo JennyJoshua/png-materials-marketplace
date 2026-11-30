@@ -8,7 +8,6 @@
     "providerProfileIdRequired": true,
     "categoryIdsMustBeResolvedAtImport": true,
     "pricesAreIllustrative": true,
-    "image14MustBeReplacedBeforePublicDisplay": false,
     "allListingsMustRemainDraft": true,
     "image14ReplacementAccepted": true
   },
@@ -273,8 +272,8 @@
       "demoSku": "DEMO-014",
       "name": "Construction Adhesive",
       "categoryName": "Other",
-      "specification": "Construction adhesive; product type and container size to be confirmed. Image 14 must be replaced before display.",
-      "description": "Demonstration catalogue item only. Construction adhesive; product type and container size to be confirmed. Image 14 must be replaced before display.",
+      "specification": "Construction adhesive; product type and container size to be confirmed.",
+      "description": "Demonstration catalogue item only. Construction adhesive; product type and container size to be confirmed.",
       "unit": "5 L container",
       "pricePGK": "65.00",
       "currency": "PGK",
