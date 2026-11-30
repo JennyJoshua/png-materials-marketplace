@@ -15,8 +15,8 @@ Prepared from the 30 Gemini-generated JPG files imported by GitHub Actions on 30
 
 ## Visual quality review
 
-- 29 of 30 images appear broadly consistent with their filenames and product subjects.
-- **Image 14 (`14-construction-adhesive.jpg`) needs replacement or confirmation:** it depicts a plain handled plastic jerrycan, which does not clearly communicate construction adhesive. Do not use it as a public product image until corrected.
+- 30 of 30 image files are present in `public/demo-products/` and have been reviewed for the demonstration catalogue.
+- Image 14 (`14-construction-adhesive.jpg`) is the replacement image supplied and explicitly accepted by the owner. This records acceptance for demonstration use only; it is not a claim about a verified commercial product or brand.
 - Images 15 and 16 both show plain paint pails without readable labels. They are usable as generic illustrative paint images, but do not imply a specific brand, formulation or certification.
 - The other images are clean, centred product-style renders on neutral backgrounds. They are suitable for a demo catalogue, not evidence of a particular supplier's actual stock or product model.
 
@@ -37,7 +37,7 @@ Prepared from the 30 Gemini-generated JPG files imported by GitHub Actions on 30
 | 11 | Galvanised Building Nails | General Hardware | General-purpose building nails; mixed size not specified. | kg | 18.00 | `11-building-nails.jpg` |
 | 12 | Wood Screws | General Hardware | Assorted countersunk wood screws; size and pack count to be confirmed. | box | 25.00 | `12-wood-screws.jpg` |
 | 13 | Waterproofing Membrane | Other | Roll-form waterproofing membrane; coverage and thickness to be confirmed. | roll | 220.00 | `13-waterproofing-membrane.jpg` |
-| 14 | Construction Adhesive | Other | Construction adhesive; product type and container size to be confirmed. **Image mismatch — replace image.** | 5 L container | 65.00 | `14-construction-adhesive.jpg` |
+| 14 | Construction Adhesive | Other | Construction adhesive; product type and container size to be confirmed. **Owner-accepted replacement image supplied.** | 5 L container | 65.00 | `14-construction-adhesive.jpg` |
 | 15 | Interior Acrylic Paint | Paint | Interior acrylic paint; assumed 10 L pail, colour/finish to be selected. | 10 L pail | 160.00 | `15-interior-acrylic-paint.jpg` |
 | 16 | Exterior Weatherproof Paint | Paint | Exterior weather-resistant paint; assumed 10 L pail, colour/finish to be selected. | 10 L pail | 210.00 | `16-exterior-weatherproof-paint.jpg` |
 | 17 | PVC Pressure Pipe | Plumbing | Blue PVC pressure pipe; assumed 25 mm nominal diameter, 6 m length. | 6 m length | 65.00 | `17-pvc-pressure-pipe.jpg` |
@@ -65,12 +65,16 @@ These public PNG references provide context for selected demo values only; they 
 
 ## Before any live import
 
-1. Confirm or replace the adhesive image.
-2. Confirm all assumed sizes, grades, pack sizes and units.
+1. The owner has accepted the replacement image for item 14 for demonstration use.
+2. Before any item becomes a real listing, confirm all assumed sizes, grades, pack sizes and units.
 3. Replace demo prices with supplier-confirmed prices and record the supplier/location and price-check date.
-4. Decide which demo provider owns the listings. Do not create a fictitious verified business.
-5. Verify the 30 files under `public/demo-products/` and their relative image paths; replace image 14 before any public display.
-6. Review `docs/demo-catalogue-import-review.json`; resolve actual category IDs and an approved provider profile ID before preparing any import.
+4. Decide which genuine provider owns any future real listings. Do not create a fictitious verified business.
+5. Verify the 30 files under `public/demo-products/` and their relative image paths.
+6. If a future import is separately proposed, resolve actual category IDs and an approved provider profile ID; do not use this review dataset as a seed.
 7. Obtain explicit owner approval before any production database import.
+
+## Demonstration frontend boundary
+
+The intended demonstration experience is specified in `docs/DEMO_CATALOGUE_SPEC.md`. It must read this review-only dataset and the static public images directly; it must not create or query marketplace product records. It must be visibly labelled as a demonstration, keep illustrative prices clearly identified, and remain separate from live product search, category browsing, provider profiles, enquiries and transactions.
 
 **Current production impact: none.** This draft and the review dataset are documentation only; the 30 images are static repository assets. No database rows, provider accounts, category records, Supabase Storage objects, live listings or Render deployment were changed.
